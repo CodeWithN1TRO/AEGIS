@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aegis-agent-lab"
+version = "0.1.0"
+description = "Local AI tool-call gateway with policy, model review, MCP and approval receipts"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.32,<1",
+  "pydantic>=2.11,<3",
+  "httpx>=0.28,<1",
+  "scikit-learn>=1.5,<1.9",
+  "mcp>=1.20,<2"
+]
+
+[project.scripts]
+aegis = "aegis.__main__:main"
+
+[tool.setuptools]
+packages = ["aegis"]
+
+[tool.setuptools.package-data]
+aegis = ["train.tsv", "web/*"]

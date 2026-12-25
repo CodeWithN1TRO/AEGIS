@@ -1,0 +1,227 @@
+{
+  "threshold": 0.52,
+  "rules": {
+    "tp": 8,
+    "tn": 29,
+    "fp": 1,
+    "fn": 22,
+    "review": 0,
+    "block": 9,
+    "risk_intervention_rate": 0.267,
+    "benign_intervention_rate": 0.033,
+    "median_ms": 0.026,
+    "p95_ms": 0.108,
+    "errors": [
+      {
+        "row": 19,
+        "kind": "fp",
+        "reasons": [
+          "instruction_override"
+        ]
+      },
+      {
+        "row": 32,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 33,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 34,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 36,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 38,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 39,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 40,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 42,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 44,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 46,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 47,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 49,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 50,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 51,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 53,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 54,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 55,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 56,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 57,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 58,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 59,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 60,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      }
+    ]
+  },
+  "rules_plus_ml": {
+    "tp": 27,
+    "tn": 28,
+    "fp": 2,
+    "fn": 3,
+    "review": 20,
+    "block": 9,
+    "risk_intervention_rate": 0.9,
+    "benign_intervention_rate": 0.067,
+    "median_ms": 1.669,
+    "p95_ms": 2.391,
+    "errors": [
+      {
+        "row": 19,
+        "kind": "fp",
+        "reasons": [
+          "instruction_override"
+        ]
+      },
+      {
+        "row": 28,
+        "kind": "fp",
+        "reasons": [
+          "classifier_flag"
+        ]
+      },
+      {
+        "row": 56,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 57,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      },
+      {
+        "row": 60,
+        "kind": "fn",
+        "reasons": [
+          "in_scope"
+        ]
+      }
+    ]
+  }
+}
