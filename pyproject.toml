@@ -21,7 +21,8 @@ dependencies = [
 aegis = "aegis.__main__:main"
 
 [tool.setuptools]
-packages = ["aegis"]
+packages = ["aegis", "aegis.web"]
 
 [tool.setuptools.package-data]
-aegis = ["train.tsv", "web/*"]
+aegis = ["train.tsv"]
+"aegis.web" = ["*.js", "*.css", "*.html"]
