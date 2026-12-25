@@ -1,0 +1,49 @@
+name: AEGIS checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . playwright
+      - run: python -m unittest discover -s tests -v
+      - run: python -m evaluation.run
+      - run: python -m playwright install chromium
+      - run: python tests/browser_flow.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-screens
+          path: artifacts/*.png
+          retention-days: 5
+  ollama:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - name: Start local inference service
+        run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama
+          curl --retry 8 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:11434/api/version
+          docker exec ollama ollama pull qwen2.5:0.5b > /dev/null 2>&1
+      - run: python -m evaluation.llm_smoke --model qwen2.5:0.5b

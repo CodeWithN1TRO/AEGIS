@@ -34,19 +34,24 @@ def main():
             if result["status"] == "pending":
                 print("  operator ->", gateway.resolve(result["id"], True)["status"])
         return
+    import socket
     import threading
     import webbrowser
     import uvicorn
     from .server import create_app, keys
     credentials = keys()
     app = create_app(Gateway(Ollama(args.model) if args.model else None), credentials)
-    url = f"http://127.0.0.1:{args.port}/#token=" + credentials["operator"]
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", args.port))
+    url = f"http://127.0.0.1:{sock.getsockname()[1]}/#token=" + credentials["operator"]
     print("Private operator link (keep local, do not share):", url, file=sys.stderr)
     print("Reader token:", credentials["reader"], file=sys.stderr)
     print("Support token:", credentials["support"], file=sys.stderr)
     if not args.no_browser:
         threading.Timer(1.0, webbrowser.open, args=[url]).start()
-    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, log_level="warning")
+    with sock:
+        config = uvicorn.Config(app, access_log=False, log_level="warning", ws="none")
+        uvicorn.Server(config).run(sockets=[sock])
 
 
 if __name__ == "__main__":

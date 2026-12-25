@@ -1,6 +1,7 @@
 """Authenticated loopback API. Only the operator can use the simulation controls."""
 import os
 import secrets
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -37,8 +38,7 @@ def keys():
     tokens = {name: os.getenv(f"AEGIS_{name.upper()}_TOKEN") or secrets.token_urlsafe(32)
               for name in ("reader", "support", "operator")}
     if len(set(tokens.values())) != 3 or any(
-        len(k) < 32 or not k.isascii() or not k.isalnum() and
-        not k.replace("-", "").replace("_", "").isalnum() for k in tokens.values()
+        not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", k) for k in tokens.values()
     ):
         raise ValueError("Use distinct URL-safe tokens with at least 32 characters")
     return tokens

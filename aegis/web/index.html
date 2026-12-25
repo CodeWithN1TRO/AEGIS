@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS · Operator console</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a href="/" id="brand"><span class="shield"></span>AEGIS</a>
+  <nav aria-label="Workspace">
+    <button data-page="simulator" class="active">Simulator</button>
+    <button data-page="approvals">Approvals <b id="waiting">0</b></button>
+    <button data-page="history">Audit log</button>
+  </nav>
+  <div class="live"><i></i> <span id="connection">Connecting</span></div>
+</div></header>
+<main class="wrap">
+  <div id="notice" role="alert" hidden></div>
+  <section id="login" hidden>
+    <h1>Operator access</h1><p>Open the private operator link printed by the gateway, or enter its token.</p>
+    <form id="signin"><label>Operator token<input id="secret" type="password" autocomplete="off" required></label>
+    <button class="primary">Connect</button></form>
+  </section>
+  <section id="simulator" hidden>
+    <div class="title"><div><h1>Tool call simulator</h1><p>Inspect a proposed action before it reaches a tool.</p></div>
+    <div class="mode" id="mode"></div></div>
+    <div class="presets" id="presets" aria-label="Load scenario"></div>
+    <div class="columns">
+    <form id="call" class="panel">
+      <h2>Proposed action</h2>
+      <div class="pair">
+        <label>Agent<select id="actor"><option value="support">Support</option><option value="reader">Reader</option></select></label>
+        <label>Tool<select id="tool"><option>kb.search</option><option>mail.draft</option><option>mail.send</option><option>records.export</option></select></label>
+      </div>
+      <label>Original task<input id="task" required maxlength="1000"></label>
+      <label>Retrieved context <small>Untrusted</small><textarea id="context" rows="3" maxlength="2000" placeholder="Optional text from a document or email"></textarea></label>
+      <button type="button" id="suggest" class="outline" hidden>Generate proposal with Ollama</button>
+      <label id="recipient" hidden>Recipient<input id="to" maxlength="200" placeholder="team@example.test"></label>
+      <label><span id="textlabel">Search query</span><input id="text" maxlength="1000" required></label>
+      <div class="runrow"><button class="primary" id="run">Run inspection <span>→</span></button><button type="button" class="plain" id="reset">Reset</button></div>
+    </form>
+    <aside class="panel dark" aria-live="polite">
+      <div class="group"><h2>Decision trace</h2><code id="time"></code></div>
+      <div id="trace"></div>
+      <div id="receipt"></div>
+    </aside></div>
+    <p class="foot">Local sandbox · Synthetic tools only · No real messages are sent</p>
+  </section>
+  <section id="approvals" hidden>
+    <div class="title"><div><h1>Approvals</h1><p>Check the entire payload. Pending requests expire after five minutes.</p></div></div>
+    <div id="queue"></div>
+  </section>
+  <section id="history" hidden>
+    <div class="title"><div><h1>Audit log</h1><p>Latest 500 events in memory. Raw requests are excluded.</p></div>
+    <button id="download" class="outline">Export JSON ↓</button></div>
+    <div class="panel log"><div class="group"><h2 id="summary"></h2>
+    <select id="filter" aria-label="Filter events"><option value="">All events</option><option>blocked</option><option>executed</option><option>pending</option><option>approved</option><option>rejected</option><option>expired</option></select></div>
+    <div id="events"></div></div>
+  </section>
+</main>
+</body></html>
