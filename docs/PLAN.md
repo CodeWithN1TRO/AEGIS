@@ -23,6 +23,10 @@ Give a developer a repeatable way to decide whether a proposed tool call from an
 - Compare the policy-only baseline with policy plus a text classifier. Keep linguistic examples separate from authorisation and workflow tests.
 - Publish synthetic data only. Do not commit generated secrets, user conversations, personal data or machine-specific files.
 
+## Agent workflow
+
+The local gateway now supports authenticated receipt lookup, short-lived retry keys, per-role submission and polling limits, and source and ID filters in the operator console. [The HTTP example](../examples/agent.py) follows a simulated delivery through a human decision. Tests cover simultaneous retries, expiry, role isolation, rate limits, audit rotation and the MCP approval flow.
+
 ## Follow-up milestones
 
-Pilot with consenting users on a sandbox service, add independently labelled multilingual data and a second human annotator, then evaluate multiple local language models. Before deploying to a shared network, implement service identity, persistent transactional approval storage, external audit retention, rate limits and independent security review.
+Pilot with consenting users on a sandbox service, add independently labelled multilingual data and a second human annotator, then evaluate multiple local language models. Before deploying to a shared network, implement service identity, persistent transactional approval storage, external audit retention, distributed rate limits and independent security review.

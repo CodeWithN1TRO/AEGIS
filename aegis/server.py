@@ -2,7 +2,10 @@
 import os
 import secrets
 import re
+from collections import defaultdict, deque
+from math import ceil
 from pathlib import Path
+from threading import Lock
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -11,8 +14,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from .detection import SENSITIVE, normalized
-from .gateway import Call, Gateway
+from .gateway import SCOPES, Call, Gateway
 from .llm import ModelUnavailable
+from .receipts import REQUEST_ID, RETRY_KEY, InProgress, ReceiptsFull, RetryConflict
 
 WEB = Path(__file__).with_name("web")
 
@@ -46,6 +50,8 @@ def keys():
 
 def create_app(gateway: Gateway, tokens: dict[str, str]):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    traffic = defaultdict(deque)
+    traffic_lock = Lock()
 
     @app.middleware("http")
     async def boundaries(request: Request, call_next):
@@ -86,6 +92,22 @@ def create_app(gateway: Gateway, tokens: dict[str, str]):
         if name != "operator":
             raise HTTPException(403, "Operator only")
 
+    def agent(request: Request, name=Depends(identity)):
+        if name not in SCOPES:
+            raise HTTPException(403, "Use an agent credential")
+        # Keep polling independent of submissions and leave operator reviews available.
+        limit = 60 if request.method == "POST" else 240
+        with traffic_lock:
+            now = gateway.clock()
+            times = traffic[name, request.method]
+            while times and times[0] <= now - 60:
+                times.popleft()
+            if len(times) >= limit:
+                wait = max(1, ceil(times[0] + 60 - now))
+                raise HTTPException(429, "Agent rate limit reached", headers={"Retry-After": str(wait)})
+            times.append(now)
+        return name
+
     @app.get("/")
     def index():
         return FileResponse(WEB / "index.html")
@@ -99,10 +121,27 @@ def create_app(gateway: Gateway, tokens: dict[str, str]):
         return FileResponse(WEB / "style.css")
 
     @app.post("/v1/calls")
-    def submit(call: Call, actor=Depends(identity)):
-        if actor == "operator":
-            raise HTTPException(403, "Use an agent credential")
-        return gateway.submit(actor, call)
+    def submit(call: Call, request: Request, actor=Depends(agent)):
+        keys = request.headers.getlist("idempotency-key")
+        if len(keys) > 1 or (keys and not RETRY_KEY.fullmatch(keys[0])):
+            raise HTTPException(422, "Invalid Idempotency-Key")
+        try:
+            return gateway.submit(actor, call, source="agent", idempotency_key=keys[0] if keys else None)
+        except RetryConflict:
+            raise HTTPException(409, "Idempotency key already used for a different call") from None
+        except InProgress:
+            raise HTTPException(409, "Call still in progress", headers={"Retry-After": "1"}) from None
+        except ReceiptsFull:
+            raise HTTPException(429, "Agent receipt capacity reached", headers={"Retry-After": "60"}) from None
+
+    @app.get("/v1/calls/{key}")
+    def receipt(key: str, actor=Depends(agent)):
+        if REQUEST_ID.fullmatch(key):
+            try:
+                return gateway.agent_receipt(actor, key)
+            except (KeyError, InProgress):
+                pass
+        raise HTTPException(404, "Receipt unavailable")
 
     @app.get("/v1/state", dependencies=[Depends(operator)])
     def state():
@@ -110,7 +149,7 @@ def create_app(gateway: Gateway, tokens: dict[str, str]):
 
     @app.post("/v1/simulate", dependencies=[Depends(operator)])
     def simulate(item: Simulation):
-        return gateway.submit(item.actor, item.call)
+        return gateway.submit(item.actor, item.call, source="simulator")
 
     @app.post("/v1/reviews/{key}", dependencies=[Depends(operator)])
     def resolve(key: str, review: Review):
