@@ -25,12 +25,22 @@ The simulator is a trusted operator tool, so it can choose either role. The agen
 
 The Ollama client uses a fixed loopback address, disables environment proxies and does not follow redirects. Use a local model and a trusted local service. Operator-provided prompts and payloads are visible to that service. A model can still misclassify, echo sensitive content or follow instructions in reference material. No raw model response becomes a tool invocation.
 
+## Agent receipts
+
+The gateway labels each submission as `agent`, `simulator` or `sdk`. The authenticated HTTP endpoint selects the source and binds the receipt to its reader or support role. MCP uses this same endpoint. A lookup requires the full 32-character request ID and the corresponding agent credential. Missing, expired, other-role, simulator and SDK receipts all return the same 404. Only the operator may resolve reviews. Clients sharing a role token also share that role's receipt access and limits.
+
+Before inference, the gateway reserves a receipt slot and, when supplied, an idempotency key and a fingerprint of the validated call. A concurrent retry gets a temporary conflict while the first assessment runs outside the lock. Resolution, expiry and receipt updates share the gateway lock. Retries do not extend retention or add audit events. Draft text and recipients stay out of the receipt cache. An exact draft retry can reconstruct its output from the caller's arguments.
+
+Each role has up to 500 live receipts, independent of the rotating audit history. Terminal receipts and retry keys expire 300 seconds after completion, rejection, denial or the review deadline. Cleanup runs on access. A full cache refuses new submissions with 429 to preserve existing retry guarantees. Keys are transient metadata. Use random values and keep sensitive data out of them.
+
+The HTTP server allows 60 submissions and 240 receipt lookups per role in a rolling 60-second window. Retries count toward the submission limit. A 429 response includes `Retry-After` in seconds. The MCP bridge reports this as `retry_after_seconds`. Operator routes use separate credentials and remain outside these budgets.
+
 ## Limits
 
 - Single trusted machine and one process. No enterprise identity, tenant separation, remote TLS, distributed locking, durable audit trail or delivery guarantee. Any process with the operator token can approve calls.
 - The SDK is for trusted callers. It accepts a role argument. Do not expose it directly to model code. A malicious host, direct tool credentials, browser control or access to the gateway process can bypass this demonstration.
 - The outbox holds up to 100 approved messages. Active review payloads remain in memory until resolution or expiry cleanup. The 500-event history excludes raw text, arguments and credentials. Request IDs, tool names, roles, reasons, timings and scores still reveal metadata.
-- Repeat approval of a single ID fails. Repeated submissions get independent IDs. A client timeout is ambiguous. Check history before resubmitting.
+- Repeat approval of a single ID fails. Unkeyed submissions, different keys and keys reused after expiry or restart can produce independent requests. A client timeout may still be ambiguous.
 - No general protection against obfuscation, context omission, multilingual inputs, novel instructions, prompt injection or leakage. Detector scores are illustrative. Never connect the adapters to real high-impact services without independent review and downstream access controls.
 
 ## References

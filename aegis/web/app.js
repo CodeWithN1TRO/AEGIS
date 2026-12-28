@@ -1,5 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
+const sources = {agent:"Agent API", simulator:"Simulator", sdk:"Python SDK"};
 let token = new URLSearchParams(location.hash.slice(1)).get("token") || sessionStorage.getItem("operator");
 history.replaceState(null, "", "/");
 const presets = [
@@ -101,7 +102,12 @@ function trace(r=null) {
   $("receipt").append(title,node("p",r?why.map(k=>reasons[k]||k).join(" "):"Choose a scenario or edit the proposed call, then run inspection."));
   if(r?.output) $("receipt").append(node("p",r.output.articles?.join(" ") || r.output.draft || "No matching articles."));
   if(r?.status==="pending"){
-    const b=node("button","Review request →"); b.onclick=()=>show("approvals"); $("receipt").append(b);
+    const b=node("button","Review request →");
+    b.onclick=()=>{
+      show("approvals");
+      $("request-"+r.id)?.focus();
+    };
+    $("receipt").append(b);
   }
   if(r) $("receipt").append(node("code","ID "+r.id.slice(0,8)));
 }
@@ -113,10 +119,12 @@ function renderQueue() {
     if(!current) $("queue").append(node("div","No pending requests.","panel empty"));
     for(const item of state.pending){
       const card=node("article",undefined,"panel");
+      card.id="request-"+item.id;
+      card.tabIndex=-1;
       const header=node("div",undefined,"group");
       const remaining=node("code"); remaining.id="ttl"+item.id;
       header.append(node("h2",item.call.tool),remaining);
-      card.append(header,node("div",item.actor+" · "+item.id.slice(0,8),"stamp"),
+      card.append(header,node("div",sources[item.source]+" · "+item.actor+" · "+item.id.slice(0,8),"stamp"),
         node("p",item.reasons.map(k=>reasons[k]).join(" ")),
         node("pre",JSON.stringify(item.call,null,2).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,c=>"\\u"+c.charCodeAt(0).toString(16))));
       const actions=node("div",undefined,"runrow");
@@ -125,9 +133,8 @@ function renderQueue() {
         b.onclick=async()=>{
           actions.querySelectorAll("button").forEach(el=>el.disabled=true);
           try {
-            const r=await api("reviews/"+item.id,{approve});
-            notice(); await refresh(); show("history");
-            if(r.status==="approved" && r.output) $("summary").textContent="Approved · "+r.id.slice(0,8);
+            await api("reviews/"+item.id,{approve});
+            notice(); await refresh(); setHistoryFilters(); show("history");
           } catch(err){notice(err.message); lastQueue=null; await refresh();}
         };
         actions.append(b);
@@ -137,20 +144,38 @@ function renderQueue() {
   }
   for(const p of state.pending) $("ttl"+p.id).textContent=p.seconds+"s left";
 }
+function setHistoryFilters(id="") {
+  $("filter").value="";
+  $("source-filter").value="";
+  $("request-id").value=id;
+}
 function renderHistory() {
   const filter=$("filter").value;
-  const rows=state.events.filter(e=>!filter||e.status===filter);
-  const version=filter+JSON.stringify(rows[0])+rows.length;
+  const source=$("source-filter").value;
+  const id=$("request-id").value.trim().toLowerCase();
+  const rows=state.events.filter(e=>(!filter||e.status===filter) &&
+    (!source||e.source===source) && e.id.startsWith(id));
+  const version=JSON.stringify([filter,source,id,state.events[0],state.outbox,rows.length]);
   if(lastHistory===version) return;
   lastHistory=version;
-  $("summary").textContent=rows.length+" events · "+state.outbox+" in outbox";
+  $("summary").textContent=rows.length+(rows.length===1?" event":" events")+" · "+state.outbox+" in outbox";
   $("events").replaceChildren();
   if(!rows.length) $("events").append(node("div","No matching events.","empty"));
   for(const event of rows){
     const row=node("div",undefined,"event");
+    const actor=node("span",event.actor);
+    actor.append(node("small",sources[event.source]));
+    const link=node("button",event.id.slice(0,8));
+    link.title=event.id;
+    link.setAttribute("aria-label","Show history for "+event.id);
+    link.onclick=()=>{
+      setHistoryFilters(event.id);
+      renderHistory();
+      $("request-id").select();
+    };
     row.append(node("span",new Date(event.at).toLocaleTimeString([], {hour12:false})),
-      node("span",event.actor),node("span",event.tool),node("b",event.status,event.status),
-      node("span",event.reasons.join(", ").replaceAll("_"," ")),node("span",event.id.slice(0,8)));
+      actor,node("span",event.tool),node("b",event.status,event.status),
+      node("span",event.reasons.join(", ").replaceAll("_"," ")),link);
     $("events").append(row);
   }
 }
@@ -209,6 +234,9 @@ $("call").onsubmit=e=>{e.preventDefault();inspect();};
 $("reset").onclick=()=>load(active);
 $("suggest").onclick=()=>inspect(true);
 $("filter").onchange=renderHistory;
+$("source-filter").onchange=renderHistory;
+$("request-id").oninput=renderHistory;
+$("clear").onclick=()=>{setHistoryFilters();renderHistory();};
 $("download").onclick=()=>{
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([JSON.stringify(state.events,null,2)],{type:"application/json"}));

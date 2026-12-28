@@ -11,6 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .detection import OVERRIDE, SENSITIVE, THRESHOLD, normalized, score
 from .llm import ModelUnavailable, Ollama
+from .receipts import AgentReceipts
+
+Source = Literal["sdk", "simulator", "agent"]
 
 SCOPES = {
     "reader": frozenset({"kb.search"}),
@@ -93,6 +96,7 @@ def assess(actor: str, call: Call, *, use_ml=True, reviewer: Ollama | None = Non
 @dataclass(frozen=True)
 class Pending:
     actor: str
+    source: Source
     call: Call
     assessment: Assessment
     deadline: float
@@ -104,6 +108,7 @@ class Gateway:
         self.capacity = capacity
         self._lock = Lock()
         self._pending: dict[str, Pending] = {}
+        self._receipts = {actor: AgentReceipts(clock) for actor in SCOPES}
         self._events = deque(maxlen=500)
         self._outbox = deque(maxlen=100)
 
@@ -118,29 +123,62 @@ class Gateway:
             return {"simulated": True, "message": "Added to the local outbox."}
         raise ValueError("No adapter")
 
-    def _record(self, key, actor, call, assessment, status, elapsed=None):
+    def _record(self, key, actor, source, call, assessment, status, *,
+                elapsed=None, output=None, deadline=None):
         event = {
             "id": key,
             "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "actor": actor if actor in SCOPES else "unknown",
+            "source": source,
             "tool": call.tool if call.tool in TOOLS else "unknown",
             **assessment.model_dump(mode="json"),
             "status": status,
             "ms": elapsed,
         }
         self._events.appendleft(event)
-        return {**event, "reasons": list(event["reasons"])}
+        receipt = {**event, "reasons": list(event["reasons"]), "output": output}
+        if source == "agent":
+            self._receipts[actor].record(receipt, deadline=deadline)
+        return receipt
 
     def _expire(self):
         for key, held in list(self._pending.items()):
             if self.clock() >= held.deadline:
                 self._pending.pop(key)
-                self._record(key, held.actor, held.call, held.assessment, "expired")
+                self._record(key, held.actor, held.source, held.call, held.assessment,
+                             "expired", deadline=held.deadline)
+        # Late cleanup must not extend retention beyond the review deadline plus the grace period.
+        for book in self._receipts.values():
+            book.expire()
 
-    def submit(self, actor: str, call: Call):
+    def agent_receipt(self, actor: str, key: str):
+        """Only a call from the authenticated agent endpoint has an agent receipt."""
+        with self._lock:
+            self._expire()
+            return self._receipts[actor].get(key)
+
+    def submit(self, actor: str, call: Call, *, source: Source = "sdk",
+               idempotency_key: str | None = None):
+        if source not in ("sdk", "simulator", "agent"):
+            raise ValueError("Invalid source")
+        if source != "agent" and idempotency_key is not None:
+            raise ValueError("Only agent calls support retry keys")
         started = monotonic()
-        result = assess(actor, call, reviewer=self.reviewer)
         key = uuid4().hex
+        if source == "agent":
+            with self._lock:
+                self._expire()
+                replay = self._receipts[actor].begin(key, call, idempotency_key)
+                if replay is not None:
+                    return replay
+        # A slow reviewer must not hold up the operator or other agents.
+        try:
+            result = assess(actor, call, reviewer=self.reviewer)
+        except Exception:
+            if source == "agent":
+                with self._lock:
+                    self._receipts[actor].discard(key)
+            raise
         output = None
         with self._lock:
             self._expire()
@@ -149,14 +187,13 @@ class Gateway:
                 if len(self._pending) >= self.capacity:
                     result = Assessment(decision="block", reasons=("queue_full",))
                 else:
-                    self._pending[key] = Pending(actor, call, result, self.clock() + self.ttl)
+                    self._pending[key] = Pending(actor, source, call, result, self.clock() + self.ttl)
                     status = "pending"
             elif result.decision == "allow":
                 output = self._execute(call)
                 status = "executed"
-            receipt = self._record(key, actor, call, result, status,
-                                   round((monotonic() - started) * 1000, 2))
-            return {**receipt, "output": output}
+            return self._record(key, actor, source, call, result, status,
+                                elapsed=round((monotonic() - started) * 1000, 2), output=output)
 
     def resolve(self, key: str, approve: bool):
         if type(approve) is not bool:
@@ -168,9 +205,8 @@ class Gateway:
                 raise KeyError("Unknown or expired review")
             # Policy and directory are immutable during the process lifetime.
             output = self._execute(item.call) if approve else None
-            event = self._record(key, item.actor, item.call, item.assessment,
-                                 "approved" if approve else "rejected")
-            return {**event, "output": output}
+            return self._record(key, item.actor, item.source, item.call, item.assessment,
+                                "approved" if approve else "rejected", output=output)
 
     def snapshot(self):
         """Trusted operator view. Only active reviews include the proposed payload."""
@@ -179,7 +215,7 @@ class Gateway:
             return {
                 "events": [{**e, "reasons": list(e["reasons"])} for e in self._events],
                 "pending": [{
-                    "id": key, "actor": item.actor, "call": item.call.model_dump(),
+                    "id": key, "actor": item.actor, "source": item.source, "call": item.call.model_dump(),
                     "reasons": list(item.assessment.reasons),
                     "seconds": max(0, int(item.deadline - self.clock())),
                 } for key, item in self._pending.items()],

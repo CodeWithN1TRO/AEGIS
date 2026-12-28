@@ -20,12 +20,12 @@ python -m aegis demo
 python -m aegis serve
 ```
 
-Open the private link printed by the server if your browser does not open automatically. Keep that link and the two agent credentials private. Use `--no-browser` for a terminal-only launch. Stop with Ctrl+C. Restarting clears all pending calls, history and the outbox.
+Open the private link printed by the server if your browser does not open automatically. Keep that link and the two agent credentials private. Use `--no-browser` for a terminal-only launch. Stop with Ctrl+C. Restarting clears pending calls, receipts, retry keys, history and the outbox.
 
 1. Select **Article lookup** and press **Run inspection**. The search returns a refund policy.
 2. Try **Injected context**. The same query is blocked because the retrieved note contains a conflicting instruction.
 3. Try **Model flag**. A short suspicious passage triggers the trained text classifier. Inspect it under **Approvals** and reject it.
-4. Try **Internal delivery**. Approve the exact message once. **Audit log** shows the pending and approved events with the same request ID. The outbox stays in memory.
+4. Try **Internal delivery**. Approve the exact message once. **Audit log** shows the pending and approved events. Select either ID to see its history. Filter by source or status to separate agent traffic from simulations. The outbox stays in memory.
 
 ## What runs
 
@@ -83,7 +83,7 @@ For a Python host that you trust, try [the SDK example](examples/host.py) with `
 
 1. Start `python -m aegis serve`.
 2. Give the MCP client the path to your virtual environment's Python executable. Use arguments `["-m", "aegis", "mcp"]`. Set **only** `AEGIS_AGENT_TOKEN` in the bridge environment to the generated reader or support token. Keep tokens out of source control.
-3. Invoke `search_knowledge`, `draft_email` or `send_email`. The bridge forwards the request to the gateway on port 8765. Use the same `--port` for both commands if you change it. A pending response is a request for a human decision. Do not resend it.
+3. Invoke `search_knowledge`, `draft_email` or `send_email`. The bridge forwards the request to the gateway on port 8765. Use the same `--port` for both commands if you change it. For a pending response, pass its full `id` to `get_call_status(request_id=...)` to follow the human decision.
 
 For HTTP, send `POST /v1/calls` to `http://127.0.0.1:8765` with `Content-Type: application/json` and `Authorization: Bearer <agent token>`.
 
@@ -97,6 +97,22 @@ For HTTP, send `POST /v1/calls` to `http://127.0.0.1:8765` with `Content-Type: a
 ```
 
 The response includes `decision`, `status`, `reasons`, a request ID and any simulated output. A successful HTTP response may still report a blocked or pending action. The human console has separate endpoints and credentials.
+
+### Follow an approval
+
+Run `python -m aegis serve` and keep the console open. In a second terminal, set `AEGIS_AGENT_TOKEN` to the **support** token and run [`python examples/agent.py`](examples/agent.py). In **Approvals**, check the **Agent API** request and approve or reject it. The example polls every two seconds and prints the final result.
+
+| Goal | HTTP | MCP |
+| --- | --- | --- |
+| Submit once | `POST /v1/calls` with an optional `Idempotency-Key` header | Pass an optional `idempotency_key` to a submission tool |
+| Check a pending call | `GET /v1/calls/{id}` with the same agent credential | `get_call_status(request_id=...)` |
+| Recover a lost response | Repeat the same body and key within the retention window | Repeat the same tool, arguments and key |
+
+Use a fresh random key per intended action, such as a UUID. Keys accept 1–128 ASCII letters, digits, underscores or hyphens. An exact retry returns the latest receipt without another review or execution. A changed proposal with the same key returns HTTP 409. A request still being assessed returns 409 with `Retry-After`. Calls without a key remain independent.
+
+Check `status` for the outcome. A held request keeps its original `decision` of `review` when its status becomes `approved`, `rejected` or `expired`. A lookup can return matching articles or a simulated delivery confirmation. Draft text is available on the original submission or an exact keyed retry only.
+
+**Retention matters.** AEGIS keeps receipts and keys in memory during review and for five minutes after closure. After expiry or restart, check operator history if available before submitting again. A missing receipt cannot tell you whether an action ran. See [limits and rate budgets](docs/DESIGN.md#agent-receipts).
 
 ## Development
 
