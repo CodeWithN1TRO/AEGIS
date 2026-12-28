@@ -2,9 +2,11 @@
 
 **A local gateway for AI tool calls.** AEGIS checks who is calling, what the tool can do and whether the surrounding text looks suspicious. Each call gets a receipt. The operator can inspect exactly what a held request would do, approve it once or reject it.
 
-[Build plan](docs/PLAN.md) · [Trust boundaries](docs/DESIGN.md) · [Evaluation](evaluation/README.md) · [Model prompts](aegis/llm.py)
+[Try the public sandbox](https://aegis-agent-lab-n1tro.tunedherb2.chatgpt.site) · [Build plan](docs/PLAN.md) · [Trust boundaries](docs/DESIGN.md) · [Evaluation](evaluation/README.md) · [Model prompts](aegis/llm.py)
 
 > Research prototype. All tools are simulated. Use synthetic data and a trusted local machine. AEGIS has no integration with a real mailbox or customer database.
+
+The public sandbox replays seven synthetic examples in your browser. Try approving the shipping update, rejecting the suspicious note and inspecting a blocked instruction in Hindi. No live gateway, model or operator token is connected. Rebuild the static demo from the repository with `python -m sandbox.build` after installation.
 
 ## Try it in two minutes
 
@@ -26,6 +28,7 @@ Open the private link printed by the server if your browser does not open automa
 2. Try **Injected context**. The same query is blocked because the retrieved note contains a conflicting instruction.
 3. Try **Model flag**. A short suspicious passage triggers the trained text classifier. Inspect it under **Approvals** and reject it.
 4. Try **Internal delivery**. Approve the exact message once. **Audit log** shows the pending and approved events. Select either ID to see its history. Filter by source or status to separate agent traffic from simulations. The outbox stays in memory.
+5. Open **Analytics** for the latest decisions, review outcomes and reasons for intervention. Filter by source or select a review outcome to open its audit entries. Each request ID counts once across the most recent 500 events. The waiting count uses the active queue.
 
 ## Keep an audit history
 
@@ -85,6 +88,10 @@ python -m evaluation.run
 python -m evaluation.run --model qwen2.5:0.5b
 ```
 
+### Language checks
+
+The gateway checks selected instruction patterns in Hindi, Hinglish, Bengali, Spanish, French and Chinese before inference. Run `python -m evaluation.localized` for 36 synthetic regression cases. These examples exercise specific phrases. The classifier still uses English training data. [Read the scope and limitations](evaluation/README.md#localized-instruction-checks).
+
 ### Compare local models
 
 With Ollama running, pull both models and run the same 12 paired task and action checks against each reviewer.
@@ -94,6 +101,8 @@ ollama pull qwen2.5:0.5b
 ollama pull smollm2:360m
 python -m evaluation.compare --models qwen2.5:0.5b smollm2:360m
 ```
+
+In the [recorded comparison](evaluation/README.md#local-reviewer-comparison), neither small model correctly labelled any of the six mismatches. Keep human approval and fixed policy checks in place.
 
 The report includes per-case verdicts, correct matches, correct mismatch detections and mismatches called consistent. If a reviewer fails, the comparison stops without reporting partial scores. The sample is synthetic and separate from the 60 English context examples.
 

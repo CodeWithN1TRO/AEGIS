@@ -17,7 +17,7 @@ Give a developer a repeatable way to decide whether a proposed tool call from an
 
 ## Constraints and tradeoffs
 
-- Keep the initial demo offline, deterministic and inexpensive. Allow an optional local LLM. No API keys, paid resources or real email, file or database access are needed.
+- Keep the initial demo offline, deterministic and inexpensive. Allow an optional local LLM. No API keys, paid resources, real email or external databases are needed.
 - Treat model classifications as signals. Authorisation belongs to server-side policy. Keep the dashboard operator separate from the MCP agent.
 - Use one process and bounded input sizes. Fail closed on invalid decisions. A reviewer can resolve a held call, never override a hard deny.
 - Compare the policy-only baseline with policy plus a text classifier. Keep linguistic examples separate from authorisation and workflow tests.
@@ -29,4 +29,6 @@ The local gateway now supports authenticated receipt lookup, short-lived retry k
 
 ## Follow-up milestones
 
-Pilot with consenting users on a sandbox service, add independently labelled multilingual data and a second human annotator, then evaluate multiple local language models. Before deploying to a shared network, implement service identity, persistent transactional approval storage, external audit retention, distributed rate limits and independent security review.
+The project now includes an optional SQLite audit history, a Docker Compose setup, a risk dashboard, synthetic multilingual regression cases, a comparison of two local models and a separate browser sandbox.
+
+Next, pilot with consenting users on a sandbox service, add independently labelled multilingual data with a second human annotator and compare stronger local reviewers on unseen tasks. Before deploying to a shared network, implement service identity, persistent transactional approval storage, external audit retention, distributed rate limits and independent security review.

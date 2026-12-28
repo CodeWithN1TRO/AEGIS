@@ -41,6 +41,12 @@ The gateway stores events in memory by default. `--audit-db PATH` enables a sing
 
 Opening the file requires an exclusive lock. Startup records each unresolved ID as `interrupted` and clears its open entry in the same transaction. Neither raw proposals nor permissions to execute survive a restart. An approval event records the operator decision. It cannot prove external delivery. The optional database is local, unencrypted, and editable by the machine owner. Treat it as sensitive metadata. The Python SDK accepts `Gateway(audit_db=path)` and releases the database on `gateway.close()`.
 
+## Analytics and public demonstration
+
+The operator console refreshes from the existing authenticated state every 2.5 seconds while the tab is visible and idle. Analytics keeps the newest event per request ID from the visible history. It counts the original decision once even if the operator later approves or rejects the call. Reasons can overlap. The current queue comes directly from pending entries and may include requests whose initial events rotated out of history.
+
+The public sandbox is a separate static build. The build script submits only hard-coded synthetic calls to a fresh local gateway and exports their results without IDs or timestamps. Browser controls replay these results in memory. The public package has no login, operator API, arbitrary input or inference client.
+
 ## Limits
 
 - Single trusted machine and one process. No enterprise identity, tenant separation, remote TLS, distributed locking, tamper-resistant external audit trail or delivery guarantee. Any process with the operator token can approve calls.

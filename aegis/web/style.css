@@ -86,3 +86,25 @@ pre{background:#f1f5f0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;
 
 #receipt code{display:block;margin-top:10px}
 @media(max-width:860px){.filters{grid-template-columns:1fr 1fr}.filters label:first-child,.filters button{grid-column:1/-1}.filters button{justify-self:start}.log .group{flex-wrap:wrap}}
+.metrics,#outcomes{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:26px 0 20px}
+.metrics h2{font-size:16px;letter-spacing:0}
+.metrics strong{display:block;font-size:42px;letter-spacing:-1px;line-height:1.2;margin:9px 0;font-variant-numeric:tabular-nums}
+.metrics small{font-size:13px;color:var(--muted)}
+.metrics .dark strong,.metrics .dark button{color:var(--accent)}
+.metrics button{text-align:left;align-self:start}
+.bars{margin-top:24px;display:grid;gap:18px;font:14px/1.5 var(--mono)}
+.bars span{overflow-wrap:anywhere}
+.bars b{white-space:nowrap}
+progress{display:block;margin-top:6px;width:100%;height:9px;appearance:none;accent-color:var(--green);border:none;border-radius:9px;overflow:hidden;background:#ebf1ec}
+progress::-webkit-progress-bar{background:#ebf1ec}
+progress::-webkit-progress-value{background:#317350;border-radius:9px}
+#risk-reasons progress::-webkit-progress-value{background:#c07b31}
+.outcomes{margin-top:20px}
+#outcomes{margin:18px 0 0}
+#outcomes button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;font-size:14px}
+#outcomes b{font:600 18px var(--mono)}
+#outcomes span{text-transform:capitalize}
+#analytics select{min-width:160px}
+@media(max-width:900px){.metrics,#outcomes{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{gap:18px}nav{gap:14px}}
+@media(max-width:680px){.bar{height:auto;flex-wrap:wrap;padding-top:15px;gap:8px}nav{order:3;width:100%;height:44px;justify-content:space-between;gap:6px}nav button{font-size:13px}.metrics,#outcomes{gap:9px}.metrics .panel{padding:15px}.metrics strong{font-size:34px}.metrics h2{font-size:14px}#outcomes button{padding:8px;gap:6px}}
+@media(max-width:370px){nav button{font-size:12px}#waiting{padding:2px 4px}.metrics .panel{padding:10px}}

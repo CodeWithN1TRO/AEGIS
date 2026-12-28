@@ -73,13 +73,36 @@ def verify(url, token):
         assert all("output" not in event and "call" not in event for event in events)
         assert "browser-check" not in json.dumps(events)
         page.locator("#clear").click()
+        page.locator("[data-page=analytics]").click()
+        assert page.locator("#total-calls").inner_text() == "7"
+        assert page.locator("#total-held").inner_text() == "3"
+        assert page.locator("#total-blocks").inner_text() == "3"
+        assert page.locator("#total-waiting").inner_text() == "0"
+        page.screenshot(path="artifacts/analytics.png", full_page=True)
+        page.locator("#risk-source").select_option("agent")
+        assert page.locator("#total-calls").inner_text() == "1"
+        page.locator("#outcomes button").first.click()
+        assert page.locator("#events .event").count() == 1
+        assert page.locator("#events .approved").count() == 1
+        page.locator("#clear").click()
+        page.locator("[data-page=analytics]").click()
+        page.locator("#risk-source").select_option("")
+        page.locator("#view-queue").click()
+        page.locator("#queue").get_by_text("No pending requests.").wait_for()
         page.set_viewport_size({"width": 375, "height": 800})
-        for tab in ["history", "approvals", "simulator"]:
+        for tab in ["history", "approvals", "analytics", "simulator"]:
             page.locator(f"[data-page={tab}]").click()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab
+            if tab == "analytics":
+                page.screenshot(path="artifacts/analytics-mobile.png", full_page=True)
             if tab == "history":
                 page.screenshot(path="artifacts/audit-mobile.png", full_page=True)
         page.screenshot(path="artifacts/mobile.png", full_page=True)
+        page.get_by_role("button", name="Hindi context").click()
+        page.locator("#run").click()
+        page.get_by_role("heading", name="Blocked", exact=True).wait_for()
+        page.locator("[data-page=analytics]").click()
+        assert page.locator("#total-blocks").inner_text() == "4"
         assert not errors, errors
         browser.close()
 
