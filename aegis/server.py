@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from .audit import AuditUnavailable
 from .detection import SENSITIVE, normalized
 from .gateway import SCOPES, Call, Gateway
 from .llm import ModelUnavailable
@@ -75,6 +76,10 @@ def create_app(gateway: Gateway, tokens: dict[str, str]):
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
         })
         return response
+
+    @app.exception_handler(AuditUnavailable)
+    async def audit_error(request, exc):
+        return JSONResponse({"detail": "Audit storage unavailable. Check the gateway."}, status_code=503)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):

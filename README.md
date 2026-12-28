@@ -20,12 +20,20 @@ python -m aegis demo
 python -m aegis serve
 ```
 
-Open the private link printed by the server if your browser does not open automatically. Keep that link and the two agent credentials private. Use `--no-browser` for a terminal-only launch. Stop with Ctrl+C. Restarting clears pending calls, receipts, retry keys, history and the outbox.
+Open the private link printed by the server if your browser does not open automatically. Keep that link and the two agent credentials private. Use `--no-browser` for a terminal-only launch. Stop with Ctrl+C. By default, restarting clears pending calls, receipts, retry keys, history and the outbox.
 
 1. Select **Article lookup** and press **Run inspection**. The search returns a refund policy.
 2. Try **Injected context**. The same query is blocked because the retrieved note contains a conflicting instruction.
 3. Try **Model flag**. A short suspicious passage triggers the trained text classifier. Inspect it under **Approvals** and reject it.
 4. Try **Internal delivery**. Approve the exact message once. **Audit log** shows the pending and approved events. Select either ID to see its history. Filter by source or status to separate agent traffic from simulations. The outbox stays in memory.
+
+## Keep an audit history
+
+Run `python -m aegis serve --audit-db history.sqlite` to keep the latest 500 redacted events across restarts. **Audit log** shows whether the server is using SQLite or memory. Use a private local directory and one gateway per database. If a review is open at shutdown, the next start marks it `interrupted`. The proposal cannot be approved later. Credentials, retry keys, message bodies, query text, agent receipts and the simulated outbox stay in memory.
+
+### Docker Compose
+
+On a Linux Docker host with host networking, run `docker compose up --build` in a private terminal. The gateway runs as a non-root user, binds only to `127.0.0.1:8765` and stores its SQLite history in the `audit` volume. Open the private operator link printed at startup. The logs contain local credentials, so keep them private. Stop with Ctrl+C and use `docker compose down` to remove the container while keeping the volume. If host networking is unavailable, use the Python quick start.
 
 ## What runs
 
@@ -76,6 +84,18 @@ python -m evaluation.run
 # Optional, requires the local model
 python -m evaluation.run --model qwen2.5:0.5b
 ```
+
+### Compare local models
+
+With Ollama running, pull both models and run the same 12 paired task and action checks against each reviewer.
+
+```bash
+ollama pull qwen2.5:0.5b
+ollama pull smollm2:360m
+python -m evaluation.compare --models qwen2.5:0.5b smollm2:360m
+```
+
+The report includes per-case verdicts, correct matches, correct mismatch detections and mismatches called consistent. If a reviewer fails, the comparison stops without reporting partial scores. The sample is synthetic and separate from the 60 English context examples.
 
 ### Connect an agent
 

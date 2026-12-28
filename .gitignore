@@ -11,3 +11,6 @@ dist/
 .coverage
 .pytest_cache/
 artifacts/
+
+*.db
+*.db-*

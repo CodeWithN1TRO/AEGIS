@@ -56,7 +56,7 @@ textarea{resize:vertical;min-height:74px}
 .pass,.executed,.approved{color:#baf383}
 .stop,.blocked,.rejected{color:#ffa89a}
 .hold,.pending{color:#ffd084}
-.skip,.expired{color:#9eb3a8}
+.skip,.expired,.interrupted{color:#9eb3a8}
 #receipt{border:1px solid #385446;border-radius:10px;margin-top:auto;background:#1e362c;padding:18px}
 #receipt h3{font-size:23px;line-height:1.25;letter-spacing:-.5px}
 #receipt p{font-size:14px;color:#c7d8ce;overflow-wrap:anywhere}

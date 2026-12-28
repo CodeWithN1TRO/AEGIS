@@ -173,7 +173,7 @@ function renderHistory() {
       renderHistory();
       $("request-id").select();
     };
-    row.append(node("span",new Date(event.at).toLocaleTimeString([], {hour12:false})),
+    row.append(node("span",new Date(event.at).toLocaleString([], {month:"short",day:"numeric",hour12:false,hour:"2-digit",minute:"2-digit",second:"2-digit"})),
       actor,node("span",event.tool),node("b",event.status,event.status),
       node("span",event.reasons.join(", ").replaceAll("_"," ")),link);
     $("events").append(row);
@@ -187,6 +187,7 @@ async function refresh() {
     $("connection").textContent="Connected";
     $("connection").parentElement.classList.add("online");
     $("waiting").textContent=state.pending.length;
+    $("history-info").textContent="Latest 500 events · "+(state.history==="sqlite"?"SQLite history":"In memory")+" · Raw requests excluded";
     $("mode").textContent=state.model?"Ollama · "+state.model:"Offline · local classifier";
     $("suggest").hidden=!state.model;
     if(page==="approvals") renderQueue();
