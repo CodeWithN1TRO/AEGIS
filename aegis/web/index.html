@@ -12,6 +12,7 @@
     <button data-page="simulator" class="active">Simulator</button>
     <button data-page="approvals">Approvals <b id="waiting">0</b></button>
     <button data-page="history">Audit log</button>
+    <button data-page="analytics">Analytics</button>
   </nav>
   <div class="live"><i></i> <span id="connection">Connecting</span></div>
 </div></header>
@@ -50,6 +51,23 @@
   <section id="approvals" hidden>
     <div class="title"><div><h1>Approvals</h1><p>Check the entire payload. Pending requests expire after five minutes.</p></div></div>
     <div id="queue"></div>
+  </section>
+  <section id="analytics" hidden>
+    <div class="title"><div><h1>Risk overview</h1>
+      <p>One call per ID in the latest 500 events. Updates every 2.5 seconds while connected.</p></div>
+      <label>Source<select id="risk-source"><option value="">All sources</option><option value="agent">Agent API</option><option value="simulator">Simulator</option><option value="sdk">Python SDK</option></select></label>
+    </div>
+    <div class="metrics" aria-live="polite">
+      <article class="panel"><h2>Calls seen</h2><strong id="total-calls">0</strong><small id="risk-period">No calls yet</small></article>
+      <article class="panel"><h2>Blocked</h2><strong id="total-blocks">0</strong><small id="block-rate">—</small></article>
+      <article class="panel"><h2>Sent to review</h2><strong id="total-held">0</strong><small id="hold-rate">—</small></article>
+      <article class="panel dark"><h2>Waiting now</h2><strong id="total-waiting">0</strong><button id="view-queue">Open approvals</button></article>
+    </div>
+    <div class="columns">
+      <article class="panel"><h2>Why calls stopped</h2><p>A call can have several reasons.</p><div class="bars" id="risk-reasons"></div></article>
+      <article class="panel"><h2>Interventions by tool</h2><p>Blocked or held calls out of all calls to each tool.</p><div class="bars" id="risk-tools"></div></article>
+    </div>
+    <article class="panel outcomes"><h2>Review outcomes</h2><div id="outcomes"></div></article>
   </section>
   <section id="history" hidden>
     <div class="title"><div><h1>Audit log</h1><p id="history-info">Latest 500 events. Raw requests are excluded.</p></div>

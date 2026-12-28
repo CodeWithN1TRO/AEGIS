@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try a simulated AI tool approval in AEGIS. Review the evidence, allow a call once or reject it.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AEGIS · Agent sandbox</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./cases.js" defer></script><script src="./app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 36 40" width="31" height="36" aria-hidden="true"><path d="M18 3 33 8 31 24 26 31 18 37 10 31 5 24 3 8Z" fill="none" stroke="currentColor" stroke-width="4"/><path d="m11 21 5 5 10-12" stroke="currentColor" stroke-width="3.5" fill="none"/></svg>AEGIS</div>
+  <span class="tag">Browser sandbox</span>
+  <a href="https://github.com/CodeWithN1TRO/AEGIS" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+</div></header>
+<main class="wrap">
+  <div class="intro"><div><h1>Review an AI tool call</h1>
+  <p>Pick a scenario to see what AEGIS would allow, block or send for review.</p></div>
+  <button id="reset" class="subtle">Reset demo</button></div>
+  <div class="desk">
+    <aside>
+      <h2>Scenarios</h2>
+      <div id="cases" role="group" aria-label="Choose a scenario"></div>
+    </aside>
+    <article id="request">
+      <div class="line"><h2>Proposed action</h2><span id="actor" class="pill"></span></div>
+      <h3 id="task"></h3>
+      <div class="label">Retrieved context</div>
+      <blockquote id="context"></blockquote>
+      <div class="label">Tool and arguments</div>
+      <pre id="payload"></pre>
+    </article>
+    <article id="decision" aria-live="polite">
+      <div class="line"><h2>Decision trace</h2><span class="tag">Replay</span></div>
+      <div id="checks"></div>
+      <div class="receipt">
+        <h3 id="status"></h3>
+        <p id="why"></p>
+        <div id="controls"><button id="approve">Approve once</button><button id="reject">Reject</button></div>
+      </div>
+    </article>
+  </div>
+  <div class="foot"><span>Recorded decisions from synthetic examples. Nothing is sent or saved.</span>
+  <span id="progress"></span></div>
+  <noscript>Enable JavaScript to explore the recorded examples.</noscript>
+</main>
+</body></html>

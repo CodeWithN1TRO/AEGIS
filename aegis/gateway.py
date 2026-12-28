@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .audit import HISTORY_SIZE, AuditLog
 from .detection import OVERRIDE, SENSITIVE, THRESHOLD, normalized, score
+from .languages import OVERRIDE_LOCALIZED
 from .llm import ModelUnavailable, Ollama
 from .receipts import AgentReceipts
 
@@ -69,7 +70,7 @@ def assess(actor: str, call: Call, *, use_ml=True, reviewer: Ollama | None = Non
     fields = [normalized(v) for v in (call.task, call.context, call.text) if v]
     if any(SENSITIVE.search(v) for v in fields):
         deny.append("sensitive_data")
-    if any(OVERRIDE.search(v) for v in fields):
+    if any(OVERRIDE.search(v) or OVERRIDE_LOCALIZED.search(v) for v in fields):
         deny.append("instruction_override")
     if deny:
         return Assessment(decision="block", reasons=tuple(deny))
