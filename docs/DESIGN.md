@@ -35,9 +35,15 @@ Each role has up to 500 live receipts, independent of the rotating audit history
 
 The HTTP server allows 60 submissions and 240 receipt lookups per role in a rolling 60-second window. Retries count toward the submission limit. A 429 response includes `Retry-After` in seconds. The MCP bridge reports this as `retry_after_seconds`. Operator routes use separate credentials and remain outside these budgets.
 
+## Optional local audit storage
+
+The gateway stores events in memory by default. `--audit-db PATH` enables a single-owner SQLite database with a rolling 500-event log. For open reviews it also keeps a copy of the redacted submission metadata so rotation cannot lose track of an outstanding review. Each transaction updates the event log and open IDs together. A failed write returns HTTP 503 before the in-memory approval queue or outbox is changed.
+
+Opening the file requires an exclusive lock. Startup records each unresolved ID as `interrupted` and clears its open entry in the same transaction. Neither raw proposals nor permissions to execute survive a restart. An approval event records the operator decision. It cannot prove external delivery. The optional database is local, unencrypted, and editable by the machine owner. Treat it as sensitive metadata. The Python SDK accepts `Gateway(audit_db=path)` and releases the database on `gateway.close()`.
+
 ## Limits
 
-- Single trusted machine and one process. No enterprise identity, tenant separation, remote TLS, distributed locking, durable audit trail or delivery guarantee. Any process with the operator token can approve calls.
+- Single trusted machine and one process. No enterprise identity, tenant separation, remote TLS, distributed locking, tamper-resistant external audit trail or delivery guarantee. Any process with the operator token can approve calls.
 - The SDK is for trusted callers. It accepts a role argument. Do not expose it directly to model code. A malicious host, direct tool credentials, browser control or access to the gateway process can bypass this demonstration.
 - The outbox holds up to 100 approved messages. Active review payloads remain in memory until resolution or expiry cleanup. The 500-event history excludes raw text, arguments and credentials. Request IDs, tool names, roles, reasons, timings and scores still reveal metadata.
 - Repeat approval of a single ID fails. Unkeyed submissions, different keys and keys reused after expiry or restart can produce independent requests. A client timeout may still be ambiguous.

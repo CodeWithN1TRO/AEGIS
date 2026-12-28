@@ -1,0 +1,10 @@
+*
+!README.md
+!pyproject.toml
+!aegis/
+!aegis/**
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.sqlite*
+**/*.db

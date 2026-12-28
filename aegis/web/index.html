@@ -52,13 +52,13 @@
     <div id="queue"></div>
   </section>
   <section id="history" hidden>
-    <div class="title"><div><h1>Audit log</h1><p>Latest 500 events in memory. Raw requests are excluded.</p></div>
+    <div class="title"><div><h1>Audit log</h1><p id="history-info">Latest 500 events. Raw requests are excluded.</p></div>
     <button id="download" class="outline">Export all events ↓</button></div>
     <div class="panel log">
     <div class="filters">
       <label>Request ID<input type="search" id="request-id" placeholder="Full ID or prefix" maxlength="32" autocomplete="off" spellcheck="false"></label>
       <label>Source<select id="source-filter"><option value="">All sources</option><option value="agent">Agent API</option><option value="simulator">Simulator</option><option value="sdk">Python SDK</option></select></label>
-      <label>Status<select id="filter"><option value="">All events</option><option>blocked</option><option>executed</option><option>pending</option><option>approved</option><option>rejected</option><option>expired</option></select></label>
+      <label>Status<select id="filter"><option value="">All events</option><option>blocked</option><option>executed</option><option>pending</option><option>approved</option><option>rejected</option><option>expired</option><option>interrupted</option></select></label>
       <button id="clear" class="outline">Clear filters</button>
     </div>
     <div class="group"><h2 id="summary" aria-live="polite"></h2>

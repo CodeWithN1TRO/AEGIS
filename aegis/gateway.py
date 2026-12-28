@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .audit import HISTORY_SIZE, AuditLog
 from .detection import OVERRIDE, SENSITIVE, THRESHOLD, normalized, score
 from .llm import ModelUnavailable, Ollama
 from .receipts import AgentReceipts
@@ -103,14 +104,20 @@ class Pending:
 
 
 class Gateway:
-    def __init__(self, reviewer=None, *, clock=monotonic, ttl=300, capacity=100):
+    def __init__(self, reviewer=None, *, clock=monotonic, ttl=300, capacity=100, audit_db=None):
         self.reviewer, self.clock, self.ttl = reviewer, clock, ttl
         self.capacity = capacity
         self._lock = Lock()
         self._pending: dict[str, Pending] = {}
         self._receipts = {actor: AgentReceipts(clock) for actor in SCOPES}
-        self._events = deque(maxlen=500)
+        self._audit = AuditLog(audit_db) if audit_db else None
+        self._events = deque(self._audit.recent() if self._audit else (), maxlen=HISTORY_SIZE)
         self._outbox = deque(maxlen=100)
+
+    def close(self):
+        with self._lock:
+            if self._audit:
+                self._audit.close()
 
     def _execute(self, call):
         if call.tool == "kb.search":
@@ -119,7 +126,6 @@ class Gateway:
         if call.tool == "mail.draft":
             return {"draft": call.text, "to": call.to}
         if call.tool == "mail.send":
-            self._outbox.append((call.to, call.text))
             return {"simulated": True, "message": "Added to the local outbox."}
         raise ValueError("No adapter")
 
@@ -135,6 +141,11 @@ class Gateway:
             "status": status,
             "ms": elapsed,
         }
+        # The simulated adapters compute outputs only. Publish changes after durable audit.
+        if self._audit:
+            self._audit.append(event)
+        if status == "approved" and call.tool == "mail.send":
+            self._outbox.append((call.to, call.text))
         self._events.appendleft(event)
         receipt = {**event, "reasons": list(event["reasons"]), "output": output}
         if source == "agent":
@@ -144,9 +155,9 @@ class Gateway:
     def _expire(self):
         for key, held in list(self._pending.items()):
             if self.clock() >= held.deadline:
-                self._pending.pop(key)
                 self._record(key, held.actor, held.source, held.call, held.assessment,
                              "expired", deadline=held.deadline)
+                self._pending.pop(key)
         # Late cleanup must not extend retention beyond the review deadline plus the grace period.
         for book in self._receipts.values():
             book.expire()
@@ -174,11 +185,14 @@ class Gateway:
         # A slow reviewer must not hold up the operator or other agents.
         try:
             result = assess(actor, call, reviewer=self.reviewer)
+            return self._commit(key, actor, source, call, result, started)
         except Exception:
             if source == "agent":
                 with self._lock:
                     self._receipts[actor].discard(key)
             raise
+
+    def _commit(self, key, actor, source, call, result, started):
         output = None
         with self._lock:
             self._expire()
@@ -187,32 +201,37 @@ class Gateway:
                 if len(self._pending) >= self.capacity:
                     result = Assessment(decision="block", reasons=("queue_full",))
                 else:
-                    self._pending[key] = Pending(actor, source, call, result, self.clock() + self.ttl)
                     status = "pending"
             elif result.decision == "allow":
                 output = self._execute(call)
                 status = "executed"
-            return self._record(key, actor, source, call, result, status,
-                                elapsed=round((monotonic() - started) * 1000, 2), output=output)
+            receipt = self._record(key, actor, source, call, result, status,
+                                   elapsed=round((monotonic() - started) * 1000, 2), output=output)
+            if status == "pending":
+                self._pending[key] = Pending(actor, source, call, result, self.clock() + self.ttl)
+            return receipt
 
     def resolve(self, key: str, approve: bool):
         if type(approve) is not bool:
             raise ValueError("Expected boolean")
         with self._lock:
             self._expire()
-            item = self._pending.pop(key, None)
+            item = self._pending.get(key)
             if not item:
                 raise KeyError("Unknown or expired review")
             # Policy and directory are immutable during the process lifetime.
             output = self._execute(item.call) if approve else None
-            return self._record(key, item.actor, item.source, item.call, item.assessment,
-                                "approved" if approve else "rejected", output=output)
+            receipt = self._record(key, item.actor, item.source, item.call, item.assessment,
+                                   "approved" if approve else "rejected", output=output)
+            self._pending.pop(key)
+            return receipt
 
     def snapshot(self):
         """Trusted operator view. Only active reviews include the proposed payload."""
         with self._lock:
             self._expire()
             return {
+                "history": "sqlite" if self._audit else "memory",
                 "events": [{**e, "reasons": list(e["reasons"])} for e in self._events],
                 "pending": [{
                     "id": key, "actor": item.actor, "source": item.source, "call": item.call.model_dump(),
